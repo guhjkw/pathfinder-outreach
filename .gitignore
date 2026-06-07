@@ -1,0 +1,6 @@
+.env
+sent_log.txt
+cron_log.txt
+__pycache__/
+*.pyc
+.DS_Store

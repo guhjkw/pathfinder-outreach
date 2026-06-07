@@ -1,0 +1,10 @@
+anthropic
+pyairtable
+resend
+requests
+beautifulsoup4
+python-dotenv
+fastapi
+uvicorn
+python-multipart
+lxml

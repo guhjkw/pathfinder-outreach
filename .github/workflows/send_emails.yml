@@ -1,0 +1,49 @@
+name: Daily Email Outreach
+
+on:
+  schedule:
+    - cron: "0 14 * * 1-5"   # Mon–Fri at 14:00 UTC (10:00 AM EST / 11:00 AM EDT)
+  workflow_dispatch:           # also allows manual "Run workflow" button in GitHub UI
+
+jobs:
+  send-emails:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180       # 100 emails × ~60s each = up to 100 min; 180 gives headroom
+
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      AIRTABLE_TOKEN:    ${{ secrets.AIRTABLE_TOKEN }}
+      AIRTABLE_BASE_ID:  ${{ secrets.AIRTABLE_BASE_ID }}
+      TABLE_ECOMMERCE:   ${{ secrets.TABLE_ECOMMERCE }}
+      TABLE_SAAS:        ${{ secrets.TABLE_SAAS }}
+      TABLE_AGENCIES:    ${{ secrets.TABLE_AGENCIES }}
+      RESEND_API_KEY:    ${{ secrets.RESEND_API_KEY }}
+      FROM_EMAIL:        ${{ secrets.FROM_EMAIL }}
+      FROM_NAME:         ${{ secrets.FROM_NAME }}
+      REPLY_TO:          ${{ secrets.REPLY_TO }}
+      CALENDLY_LINK:     ${{ secrets.CALENDLY_LINK }}
+      DAILY_LIMIT:       ${{ secrets.DAILY_LIMIT }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run outreach agent
+        run: python3 outreach.py
+
+      - name: Upload sent_log.txt
+        if: always()           # upload even if the script exits with an error
+        uses: actions/upload-artifact@v4
+        with:
+          name: sent-log-${{ github.run_number }}
+          path: sent_log.txt
+          retention-days: 30   # log kept for 30 days, then auto-deleted

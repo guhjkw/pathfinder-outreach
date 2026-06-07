@@ -1,0 +1,9 @@
+{
+  "build": {
+    "builder": "NIXPACKS"
+  },
+  "deploy": {
+    "cronSchedule": "0 14 * * 1-5",
+    "restartPolicyType": "NEVER"
+  }
+}
