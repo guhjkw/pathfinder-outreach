@@ -1,4 +1,5 @@
 import os
+import re
 import time
 import random
 import requests
@@ -31,6 +32,9 @@ airtable  = Api(AIRTABLE_TOKEN)
 LOG_FILE  = "sent_log.txt"
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
+
+def clean_tag(value: str) -> str:
+    return re.sub(r'[^a-zA-Z0-9_-]', '-', str(value))[:50]
 
 def log(table_name: str, company: str, email: str, status: str, subject: str = ""):
     ts   = time.strftime("%Y-%m-%d %H:%M:%S")
@@ -215,7 +219,7 @@ def send_email(
         "tags": [
             {"name": "lead_id",    "value": str(record_id)},
             {"name": "table_name", "value": table_name},
-            {"name": "company",    "value": company_name[:50]},
+            {"name": "company",    "value": clean_tag(company_name)},
         ],
     }
 
