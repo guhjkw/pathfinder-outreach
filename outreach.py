@@ -340,8 +340,10 @@ def main():
         # ── Update Airtable ────────────────────────────────────────────────
         try:
             update_airtable_sent(table_obj, record_id, email_address)
+            print(f"✅ Airtable updated: {company_name}")
         except Exception as e:
             log(table_name, company_name, email_address, f"Airtable update failed: {e}")
+            print(f"❌ Airtable FAILED for {company_name}: {e}")
 
         # ── Rate limit ─────────────────────────────────────────────────────
         if sent < DAILY_LIMIT:
