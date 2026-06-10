@@ -251,6 +251,16 @@ def fetch_leads(table_obj, table_name: str) -> list:
         return table_obj.all()
 
 
+def is_already_emailed(table_obj, record_id: str) -> bool:
+    """Live Airtable lookup — returns True if this record is already Emailed."""
+    try:
+        record = table_obj.get(record_id)
+        status = record.get("fields", {}).get("Outreach Status", "").strip()
+        return status == "Emailed"
+    except Exception:
+        return False
+
+
 # ── Main ──────────────────────────────────────────────────────────────────────
 
 def main():
@@ -285,9 +295,15 @@ def main():
         fields     = record.get("fields", {})
         record_id  = record["id"]
 
-        # ── Guard: skip already-processed statuses ─────────────────────────
+        # ── Guard: skip already-processed statuses (in-memory) ────────────
         status = fields.get("Outreach Status", "").strip()
         if status in ("Emailed", "Bounced", "Unsubscribed"):
+            continue
+
+        # ── Guard: live Airtable check to prevent duplicates ───────────────
+        if is_already_emailed(table_obj, record_id):
+            company_name = get_company_name(fields)
+            print(f"⏭  Already emailed: {company_name}")
             continue
 
         # ── Find email ─────────────────────────────────────────────────────
