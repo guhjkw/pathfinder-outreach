@@ -227,13 +227,16 @@ def send_email(
     return True
 
 
-def update_airtable_sent(table_obj, record_id: str, email_address: str):
+def update_airtable_sent(table_obj, record_id: str) -> bool:
     today = date.today().strftime("%Y-%m-%d")
     table_obj.update(record_id, {
         "Outreach Status": "Emailed",
         "Email Sent Date": today,
-        "Email Used": email_address,
     })
+    refreshed    = table_obj.get(record_id)
+    after_status = refreshed["fields"].get("Outreach Status", "")
+    after_date   = refreshed["fields"].get("Email Sent Date", "")
+    return after_status == "Emailed" and after_date == today
 
 
 def fetch_leads(table_obj, table_name: str) -> list:
@@ -355,11 +358,18 @@ def main():
 
         # ── Update Airtable ────────────────────────────────────────────────
         try:
-            update_airtable_sent(table_obj, record_id, email_address)
-            print(f"✅ Airtable updated: {company_name}")
+            persisted = update_airtable_sent(table_obj, record_id)
+            if persisted:
+                today_str = date.today().strftime("%Y-%m-%d")
+                print(f"✅ AIRTABLE SUCCESS: {company_name} (record={record_id}) — Emailed / {today_str}")
+                log(table_name, company_name, email_address, "Airtable update OK")
+            else:
+                print(f"❌ AIRTABLE FAILURE: {company_name} (record={record_id}) — update did not persist after read-back")
+                log(table_name, company_name, email_address, "AIRTABLE FAILURE: update did not persist after read-back")
         except Exception as e:
-            log(table_name, company_name, email_address, f"Airtable update failed: {e}")
-            print(f"❌ Airtable FAILED for {company_name}: {e}")
+            err = str(e)
+            print(f"❌ AIRTABLE FAILURE: {company_name} (record={record_id}) — ERROR: {err}")
+            log(table_name, company_name, email_address, f"AIRTABLE FAILURE: {err}")
 
         # ── Rate limit ─────────────────────────────────────────────────────
         if sent < DAILY_LIMIT:
